@@ -1,0 +1,17 @@
+{
+  "year": 2026,
+  "status": "archived",
+  "verified_at_utc": "2026-12-31T13:42:03Z",
+  "archive_uri": "s3://tream-620144980370-archives/seasons/2026/20261231T134156Z-52974685726/",
+  "manifest": "manifest.json",
+  "delete_on_utc": "2029-03-06",
+  "booking_records": 120,
+  "bookings_active_at_close": 116,
+  "bookings_canceled": 4,
+  "shift_records": 17,
+  "source_records_preserved": true,
+  "credentials_excluded_from_archive": true,
+  "final_active_release": "season-2026-final",
+  "closure_workflow": "https://github.com/batemapf/tream-volunteer/actions/runs/52974685726",
+  "reopening_guide": "docs/season-reopening.md"
+}
