@@ -9,7 +9,10 @@ from feedback import is_suppressed
 
 
 def enabled():
-    return os.environ.get("EMAIL_ENABLED") == "true"
+    return (
+        os.environ.get("EMAIL_ENABLED") == "true"
+        and os.environ.get("SEASON_CLOSED") != "true"
+    )
 
 
 def allowed(email):

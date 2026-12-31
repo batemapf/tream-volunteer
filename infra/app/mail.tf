@@ -31,13 +31,14 @@ resource "aws_lambda_function" "mail" {
   memory_size      = 256
   timeout          = 50
   environment {
-    variables = { TABLE_NAME = aws_dynamodb_table.data.name, SITE_ORIGIN = local.origin, EMAIL_CONFIGURATION_SET = aws_sesv2_configuration_set.mail.configuration_set_name, EMAIL_ENABLED = "true", EMAIL_FROM = "Brent PTA Volunteers <volunteers@brentholidaysale.com>", EMAIL_REPLY_TO = "batemapf@gmail.com", EMAIL_DELIVERY_MODE = "public" }
+    variables = { TABLE_NAME = aws_dynamodb_table.data.name, SITE_ORIGIN = local.origin, EMAIL_CONFIGURATION_SET = aws_sesv2_configuration_set.mail.configuration_set_name, SEASON_CLOSED = tostring(var.season_closed), EMAIL_ENABLED = var.season_closed ? "false" : "true", EMAIL_FROM = "Brent PTA Volunteers <volunteers@brentholidaysale.com>", EMAIL_REPLY_TO = "batemapf@gmail.com", EMAIL_DELIVERY_MODE = "public" }
   }
   depends_on = [aws_iam_role_policy.mail]
 }
 resource "aws_cloudwatch_event_rule" "mail" {
   name                = "${local.name}-mail"
   schedule_expression = "rate(1 minute)"
+  state               = var.season_closed ? "DISABLED" : "ENABLED"
 }
 resource "aws_cloudwatch_event_target" "mail" {
   rule = aws_cloudwatch_event_rule.mail.name

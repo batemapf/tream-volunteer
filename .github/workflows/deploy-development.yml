@@ -24,8 +24,24 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  season:
+    runs-on: ubuntu-24.04
+    outputs:
+      closed: ${{ steps.status.outputs.closed }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - id: status
+        run: |
+          python3 - <<'PYSEASON'
+          import json, os
+          from pathlib import Path
+          closed = json.loads(Path('config/season.json').read_text())['status'] == 'closed'
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+              out.write(f"closed={str(closed).lower()}\n")
+          PYSEASON
   deploy:
-    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip deploy]')
+    needs: season
+    if: needs.season.outputs.closed != 'true' && (github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip deploy]'))
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     # Reuse the configured trust environment; infrastructure itself is named tream-dev.

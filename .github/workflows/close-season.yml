@@ -1,0 +1,64 @@
+name: Archive and close volunteer season
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tream-aws-development
+  cancel-in-progress: false
+jobs:
+  close:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: us-east-2
+      TABLE_NAME: tream-dev-data
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Check closed-season source and backend
+        run: |
+          python3 -m unittest discover -s backend/tests -v
+          python3 -c 'import json; assert json.load(open("config/season.json"))["status"] == "closed"'
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
+        with:
+          terraform_version: 1.10.5
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN || secrets.AWS_ROLE_ARN }}
+          aws-region: us-east-2
+          mask-aws-account-id: true
+      - name: Plan only closure and private archive storage
+        run: |
+          account_id="$(aws sts get-caller-identity --query Account --output text)"
+          terraform -chdir=infra/app init -input=false -backend-config="bucket=tream-${account_id}-tfstate"
+          terraform -chdir=infra/app fmt -check
+          terraform -chdir=infra/app validate
+          terraform -chdir=infra/app plan -input=false -lock-timeout=120s -out=closure.tfplan
+          terraform -chdir=infra/app show -json closure.tfplan > /tmp/tream-close-plan.json
+          python3 operations/check_close_plan.py /tmp/tream-close-plan.json
+      - name: Publish the closed notice before activating it
+        run: |
+          web_bucket="$(terraform -chdir=infra/app output -raw web_bucket)"
+          aws s3 cp public/closed.html "s3://${web_bucket}/closed.html" --cache-control 'max-age=60'
+          aws s3 cp public/closed.css "s3://${web_bucket}/closed.css" --cache-control 'max-age=60'
+      - name: Close the app and stop scheduled mail
+        run: terraform -chdir=infra/app apply -input=false -lock-timeout=120s closure.tfplan
+      - name: Archive final private roster and schedule, with checksums
+        run: |
+          python3 -m venv /tmp/tream-close
+          /tmp/tream-close/bin/pip install 'boto3>=1.35,<2'
+          export ARCHIVE_BUCKET="$(terraform -chdir=infra/app output -raw archive_bucket)"
+          /tmp/tream-close/bin/python operations/archive_season.py
+      - name: Refresh notice and verify parked endpoints
+        run: |
+          distribution="$(terraform -chdir=infra/app output -raw distribution_id)"
+          aws cloudfront create-invalidation --distribution-id "$distribution" --paths '/*' --query Invalidation.Id --output text
+          export SITE_URL="$(terraform -chdir=infra/app output -raw site_url)"
+          export LEGACY_SITE_URL="$(terraform -chdir=infra/app output -raw legacy_site_url)"
+          export API_URL="$(terraform -chdir=infra/app output -raw api_url)"
+          /tmp/tream-close/bin/python operations/verify_closed.py

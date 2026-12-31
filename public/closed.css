@@ -1,0 +1,9 @@
+@font-face{font-family:"Fjalla One";src:url("/assets/FjallaOne-Regular.ttf") format("truetype");font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#233e34;font:17px/1.65 Helvetica,Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column;-webkit-text-size-adjust:100%}
+main{width:100%;max-width:630px;margin:auto;padding:72px 24px 48px;text-align:center}
+img{object-fit:contain;max-width:100%;height:auto}
+.pta{font-size:14px;font-weight:700;letter-spacing:.05em;margin:16px 0 20px;color:#36752f}
+h1{font-family:"Fjalla One","Arial Narrow",Arial,sans-serif;font-size:clamp(32px,7vw,44px);line-height:1.2;font-weight:400;margin:0 0 24px}
+p{margin:16px 0}
+footer{text-align:center;color:#596258;font-size:12px;padding:24px}

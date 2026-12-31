@@ -82,6 +82,23 @@ def handler(event, context):
         path = event.get("rawPath", "")
         headers = {k.lower(): v for k, v in event.get("headers", {}).items()}
         segments = path.strip("/").split("/")
+        if os.environ.get("SEASON_CLOSED") == "true":
+            if method == "GET" and path == "/health":
+                return response(
+                    200, {"ok": True, "seasonClosed": True, "emailEnabled": False}
+                )
+            if method == "GET" and path == "/schedule":
+                return response(
+                    200, {"shifts": [], "seasonClosed": True, "emailEnabled": False}
+                )
+            return response(
+                410,
+                {
+                    "code": "season_closed",
+                    "message": "The 2026 volunteer season has ended. Signups and changes are closed.",
+                },
+            )
+
         if path.startswith("/admin/"):
             actor = organizer_actor(event)
             admin = AdminService(store(), actor)

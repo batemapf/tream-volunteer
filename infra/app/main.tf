@@ -208,7 +208,7 @@ resource "aws_lambda_function" "api" {
   memory_size      = 1024
   timeout          = 25
   environment {
-    variables = { TABLE_NAME = aws_dynamodb_table.data.name, SITE_ORIGIN = local.origin, SITE_ORIGINS = join(",", local.allowed_origins), EMAIL_ENABLED = "true", EMAIL_FROM = "Brent PTA Volunteers <volunteers@brentholidaysale.com>", EMAIL_REPLY_TO = "batemapf@gmail.com", EMAIL_DELIVERY_MODE = "public" }
+    variables = { TABLE_NAME = aws_dynamodb_table.data.name, SITE_ORIGIN = local.origin, SITE_ORIGINS = join(",", local.allowed_origins), SEASON_CLOSED = tostring(var.season_closed), EMAIL_ENABLED = var.season_closed ? "false" : "true", EMAIL_FROM = "Brent PTA Volunteers <volunteers@brentholidaysale.com>", EMAIL_REPLY_TO = "batemapf@gmail.com", EMAIL_DELIVERY_MODE = "public" }
   }
   depends_on = [aws_iam_role_policy.api]
 }

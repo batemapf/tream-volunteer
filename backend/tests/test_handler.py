@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import handler
+from service import BookingService
 from test_booking import MemoryStore, NOW, selection, shift
 
 
@@ -21,11 +22,17 @@ class HandlerTests(unittest.TestCase):
         self.origin.start()
         self.clock = patch("handler.time.time", return_value=NOW)
         self.clock.start()
+        self.booking_clock = patch(
+            "handler.BookingService",
+            side_effect=lambda store: BookingService(store, clock=lambda: NOW),
+        )
+        self.booking_clock.start()
 
     def tearDown(self):
         handler._store = self.previous
         self.origin.stop()
         self.clock.stop()
+        self.booking_clock.stop()
 
     def call(self, method, path, body=None, headers=None):
         event = {
