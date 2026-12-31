@@ -1,5 +1,7 @@
 resource "aws_sesv2_configuration_set" "mail" {
   configuration_set_name = local.name
+  # SES reports an empty delivery-options block; preserve its existing service defaults.
+  lifecycle { ignore_changes = [delivery_options] }
   reputation_options { reputation_metrics_enabled = true }
   suppression_options { suppressed_reasons = ["BOUNCE", "COMPLAINT"] }
 }
